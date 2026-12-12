@@ -1,0 +1,65 @@
+# 看板：常驻服务 + NodePort 暴露。30081 避开实验 03 的 nginx-demo（30080）。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: diabetes-web
+  namespace: diabetes
+  labels:
+    app: diabetes-web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: diabetes-web
+  template:
+    metadata:
+      labels:
+        app: diabetes-web
+        role: web
+    spec:
+      containers:
+        - name: web
+          image: diabetes-analysis:v3
+          imagePullPolicy: Never
+          command: ["python", "app.py"]
+          envFrom:
+            - configMapRef:
+                name: analysis-config
+            - secretRef:
+                name: analysis-secret
+          ports:
+            - containerPort: 8000
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /api/healthz
+              port: 8000
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: diabetes-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: diabetes-web
+  namespace: diabetes
+spec:
+  type: NodePort
+  selector:
+    app: diabetes-web
+  ports:
+    - port: 8000
+      targetPort: 8000
+      nodePort: 30081

@@ -1,0 +1,30 @@
+# 资源配额 + 默认限额
+# 目的：把整个命名空间的内存上限压在 3Gi，避免 3.5GiB 物理机被瞬时打满；
+#      未显式声明 resources 的容器按 LimitRange 的默认值兜底。
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: diabetes-quota
+  namespace: diabetes
+spec:
+  hard:
+    requests.cpu: "1200m"
+    requests.memory: "2Gi"
+    limits.cpu: "3500m"
+    limits.memory: "3Gi"
+    persistentvolumeclaims: "2"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: diabetes-limits
+  namespace: diabetes
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: "300m"
+        memory: "256Mi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "128Mi"

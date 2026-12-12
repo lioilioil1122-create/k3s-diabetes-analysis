@@ -1,0 +1,44 @@
+# 全量分析任务：跑完全部统计并写回 stats 表，跑完即退。
+# 注意：Job 的 metadata.name 固定，重跑前必须先 delete，否则 apply 会报 immutable 错误。
+#   k3s kubectl -n diabetes delete job analysis --ignore-not-found
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: analysis
+  namespace: diabetes
+  labels:
+    app: diabetes-analysis
+    role: analysis
+spec:
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        app: diabetes-analysis
+        role: analysis
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: analysis
+          image: diabetes-analysis:v3
+          imagePullPolicy: Never
+          command: ["python", "analysis.py"]
+          envFrom:
+            - configMapRef:
+                name: analysis-config
+            - secretRef:
+                name: analysis-secret
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "200m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: diabetes-data

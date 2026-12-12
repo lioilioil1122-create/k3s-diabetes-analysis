@@ -1,0 +1,59 @@
+# 定时采集：每分钟摄取下一片。
+# concurrencyPolicy 设为 Forbid，保证同一时刻只有一个摄取任务在改游标，避免重复入库。
+#
+# 【部署前加固】suspend: true —— 首次摄取阶段先把定时器挂起。
+# 原因：concurrencyPolicy 只约束“CronJob 自己和自己”，
+# 管不住手动 create job --from=cronjob 起的任务。
+# 两者同时跑会读到同一个 next_shard 游标，导致同一分片入库两遍（253680 变 263680）。
+# 首次摄取验收通过后，用下面的命令放开：
+#   k3s kubectl -n diabetes patch cronjob ingest --type merge -p '{"spec":{"suspend":false}}'
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ingest
+  namespace: diabetes
+spec:
+  schedule: "*/1 * * * *"
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 30
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app: diabetes-analysis
+        role: ingest
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app: diabetes-analysis
+            role: ingest
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: ingest
+              image: diabetes-analysis:v3
+              imagePullPolicy: Never
+              command: ["python", "ingest.py"]
+              envFrom:
+                - configMapRef:
+                    name: analysis-config
+                - secretRef:
+                    name: analysis-secret
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+              resources:
+                requests:
+                  memory: "192Mi"
+                  cpu: "100m"
+                limits:
+                  memory: "768Mi"
+                  cpu: "600m"
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: diabetes-data

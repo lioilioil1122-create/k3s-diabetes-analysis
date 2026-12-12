@@ -1,0 +1,32 @@
+# 临时 Pod：只为把 PVC“叫醒”，让 local-path 分配真实目录。
+# 原因：local-path 的绑定模式是 WaitForFirstConsumer，没有 Pod 挂载时 PVC 永远是 Pending。
+# 绑定完成后立刻删除本 Pod（kubectl delete pod pvc-warmer -n diabetes）。
+# 若节点上没有 nginx 镜像，可把 image 换成 diabetes-analysis:v3（该镜像内也有 sleep）。
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pvc-warmer
+  namespace: diabetes
+  labels:
+    app: pvc-warmer
+spec:
+  restartPolicy: Never
+  containers:
+    - name: warmer
+      image: nginx:latest
+      imagePullPolicy: Never
+      command: ["sleep", "3600"]
+      volumeMounts:
+        - name: data
+          mountPath: /data
+      resources:
+        requests:
+          memory: "32Mi"
+          cpu: "50m"
+        limits:
+          memory: "64Mi"
+          cpu: "100m"
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: diabetes-data

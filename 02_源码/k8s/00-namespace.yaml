@@ -1,0 +1,5 @@
+# 命名空间：本项目所有资源都放在 diabetes 下，便于整体清理
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: diabetes

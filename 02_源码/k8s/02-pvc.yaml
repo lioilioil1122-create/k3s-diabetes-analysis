@@ -1,0 +1,13 @@
+# 数据卷：分片、SQLite 库、输出全部落在这里，镜像内不放数据
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: diabetes-data
+  namespace: diabetes
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi

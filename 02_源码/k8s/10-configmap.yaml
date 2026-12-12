@@ -1,0 +1,16 @@
+# 非敏感参数：路径、BMI 分组边界、分片大小、时区。改这里不必重建镜像。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: analysis-config
+  namespace: diabetes
+data:
+  DATA_DIR: "/data"
+  SHARD_DIR: "/data/shards"
+  DB_PATH: "/data/db/analysis.db"
+  BMI_THIN_MAX: "18.5"
+  BMI_NORMAL_MAX: "24"
+  BMI_OVER_MAX: "28"
+  SHARD_SIZE: "10000"
+  # 容器默认 UTC，不设置会让看板“更新时间”比北京时间早 8 小时
+  TZ: "Asia/Shanghai"
